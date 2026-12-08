@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  utils,
+  ...
+}:
 
 let
   inherit (import ./lib.nix { inherit lib; })
@@ -24,6 +29,8 @@ let
       };
     };
   };
+
+  unitConfig = lib.types.attrsOf utils.systemdUtils.unitOptions.unitOption;
 
   directoryPath =
     attrs@{ defaultOwner, ... }:
@@ -135,6 +142,19 @@ let
             By default, `bind` and `X-fstrim.notrim` are added,
             use `mkForce` to override these if needed.
             See also {manpage}`fstrim(8)`.
+          '';
+        };
+        mountUnitConfig = lib.mkOption {
+          type = unitConfig;
+          default = { };
+          example = {
+            Requires = [ "zfs-mount.service" ];
+            After = [ "zfs-mount.service" ];
+          };
+          description = ''
+            Specify `[Unit]` section settings for the mount unit of this directory, e.g. ordering dependencies.
+            Symlinked directories ({option}`how` set to `symlink`) have no mount unit and ignore this.
+            See {manpage}`systemd.unit(5)` for more information.
           '';
         };
         createLinkTarget = lib.mkOption {
@@ -279,6 +299,19 @@ let
             use `mkForce` to override this if needed.
           '';
         };
+        mountUnitConfig = lib.mkOption {
+          type = unitConfig;
+          default = { };
+          example = {
+            Requires = [ "zfs-mount.service" ];
+            After = [ "zfs-mount.service" ];
+          };
+          description = ''
+            Specify `[Unit]` section settings for the mount unit of this file, e.g. ordering dependencies.
+            Symlinked files ({option}`how` set to `symlink`) have no mount unit and ignore this.
+            See {manpage}`systemd.unit(5)` for more information.
+          '';
+        };
         createLinkTarget = lib.mkOption {
           type = lib.types.bool;
           default = false;
@@ -345,6 +378,7 @@ let
                 {
                   _module.args.defaultOwner = attrs.config.username;
                   mountOptions = attrs.config.commonMountOptions;
+                  mountUnitConfig = attrs.config.commonMountUnitConfig;
                 }
                 directoryPath
               ])
@@ -379,6 +413,7 @@ let
                 {
                   _module.args.defaultOwner = attrs.config.username;
                   mountOptions = attrs.config.commonMountOptions;
+                  mountUnitConfig = attrs.config.commonMountUnitConfig;
                 }
                 filePath
               ])
@@ -414,6 +449,19 @@ let
 
             See also the top level {option}`commonMountOptions` and the invdividual
             {option}`mountOptions` that is available per file / directory.
+          '';
+        };
+        commonMountUnitConfig = lib.mkOption {
+          type = unitConfig;
+          default = { };
+          example = {
+            Requires = [ "zfs-mount.service" ];
+            After = [ "zfs-mount.service" ];
+          };
+          description = ''
+            Specify `[Unit]` section settings that should be added to the mount units of all files and directories of this user.
+            Symlinked files and directories ({option}`how` set to `symlink`) have no mount unit and ignore this.
+            See also the top level {option}`commonMountUnitConfig` and the individual {option}`mountUnitConfig` that is available per file / directory.
           '';
         };
         homeMode = lib.mkOption {
@@ -452,6 +500,7 @@ let
                 {
                   _module.args.defaultOwner = "root";
                   mountOptions = attrs.config.commonMountOptions;
+                  mountUnitConfig = attrs.config.commonMountUnitConfig;
                 }
                 directoryPath
               ])
@@ -471,6 +520,7 @@ let
                 {
                   _module.args.defaultOwner = "root";
                   mountOptions = attrs.config.commonMountOptions;
+                  mountUnitConfig = attrs.config.commonMountUnitConfig;
                 }
                 filePath
               ])
@@ -501,7 +551,10 @@ let
             attrsWith {
               placeholder = "user";
               elemType = submodule [
-                { commonMountOptions = attrs.config.commonMountOptions; }
+                {
+                  commonMountOptions = attrs.config.commonMountOptions;
+                  commonMountUnitConfig = attrs.config.commonMountUnitConfig;
+                }
                 userModule
               ];
             };
@@ -541,6 +594,19 @@ let
 
             See also {option}`commonMountOptions` under {option}`users` and the invdividual
             {option}`mountOptions` that is available per file / directory.
+          '';
+        };
+        commonMountUnitConfig = lib.mkOption {
+          type = unitConfig;
+          default = { };
+          example = {
+            Requires = [ "zfs-mount.service" ];
+            After = [ "zfs-mount.service" ];
+          };
+          description = ''
+            Specify `[Unit]` section settings that should be added to the mount units of all files and directories under this preservation prefix.
+            Symlinked files and directories ({option}`how` set to `symlink`) have no mount unit and ignore this.
+            See also {option}`commonMountUnitConfig` under {option}`users` and the individual {option}`mountUnitConfig` that is available per file / directory.
           '';
         };
       };

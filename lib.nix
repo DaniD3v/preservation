@@ -404,7 +404,10 @@ rec {
           stateConfig.persistentStoragePath
           directoryConfig.directory
         ];
-        unitConfig.DefaultDependencies = "no";
+        unitConfig = {
+          DefaultDependencies = "no";
+        }
+        // directoryConfig.mountUnitConfig;
         conflicts = [ "umount.target" ];
         wantedBy =
           if forInitrd then
@@ -453,7 +456,8 @@ rec {
             stateConfig.persistentStoragePath
             fileConfig.file
           ];
-        };
+        }
+        // fileConfig.mountUnitConfig;
         conflicts = [ "umount.target" ];
         after =
           if forInitrd then
